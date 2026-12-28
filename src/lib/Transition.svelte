@@ -1,6 +1,4 @@
-<script lang="ts" context="module">
-	import type { Readable } from 'svelte/store'
-
+<script module lang="ts">
 	// unique key for context
 	const key = {}
 
@@ -9,8 +7,8 @@
 		// appear setting
 		appear: boolean
 
-		// store provides observable state to child transitions
-		show: Readable<boolean | null>
+		// reactive show state for child transitions
+		show: boolean | null
 
 		// number of child transitions that need to be waited before completed
 		count: number
@@ -32,51 +30,79 @@
 </script>
 
 <script lang="ts">
-	import { getContext, setContext, createEventDispatcher, tick } from 'svelte'
-	import { writable } from 'svelte/store'
+	import { getContext, setContext, tick, untrack, type Snippet } from 'svelte'
+	import type { Attachment } from 'svelte/attachments'
 
-	// state of element (shown or hidden), if null this we are treated as a child
-	// transition and will get the state from our parent, coordinating with it
-	export let show: boolean | null = null
+	interface Props {
+		// state of element (shown or hidden), if null this we are treated as a child
+		// transition and will get the state from our parent, coordinating with it
+		show?: boolean | null
 
-	// apply transition when element is first rendered (i.e. animate in)
-	export let appear: boolean = false
+		// apply transition when element is first rendered (i.e. animate in)
+		appear?: boolean
 
-	// whether the element should be removed from the DOM (vs hidden)
-	export let unmount: boolean = false
+		// whether the element should be removed from the DOM (vs hidden)
+		unmount?: boolean
 
-	// classes to apply when entering (showing)
-	export let enter: string = ''
-	export let enterFrom: string = ''
-	export let enterTo: string = ''
+		// classes to apply when entering (showing)
+		enter?: string
+		enterFrom?: string
+		enterTo?: string
 
-	// classes toi apply when leaving (hiding)
-	export let leave: string | null = null
-	export let leaveFrom: string | null = null
-	export let leaveTo: string | null = null
+		// classes to apply when leaving (hiding)
+		leave?: string | null
+		leaveFrom?: string | null
+		leaveTo?: string | null
+
+		onbeforeenter?: () => void
+		onafterenter?: () => void
+		onbeforeleave?: () => void
+		onafterleave?: () => void
+
+		children?: Snippet
+	}
+
+	let {
+		show = null,
+		appear = false,
+		unmount = false,
+		enter = '',
+		enterFrom = '',
+		enterTo = '',
+		leave = null,
+		leaveFrom = null,
+		leaveTo = null,
+		onbeforeenter,
+		onafterenter,
+		onbeforeleave,
+		onafterleave,
+		children,
+	}: Props = $props()
 
 	// convert class strings to arrays, for easier use with DOM elements
-	$: enterClasses = classes(enter)
-	$: enterFromClasses = classes(enterFrom)
-	$: enterToClasses = classes(enterTo)
+	let enterClasses = $derived(classes(enter))
+	let enterFromClasses = $derived(classes(enterFrom))
+	let enterToClasses = $derived(classes(enterTo))
 
 	// if leave, leaveFrom, or leaveTo are not specified then use enter values
 	// as a convenient way to avoid repeating definitions (but reverse To & From)
-	$: leaveClasses = classes(leave === null ? enter : leave)
-	$: leaveFromClasses = classes(leaveFrom === null ? enterTo : leaveFrom)
-	$: leaveToClasses = classes(leaveTo === null ? enterFrom : leaveTo)
+	let leaveClasses = $derived(classes(leave === null ? enter : leave))
+	let leaveFromClasses = $derived(classes(leaveFrom === null ? enterTo : leaveFrom))
+	let leaveToClasses = $derived(classes(leaveTo === null ? enterFrom : leaveTo))
 
 	// get parent context if we're a child
-	const parent = show === null ? getContext<Context>(key) : null
+	const parent = untrack(() => show === null ? getContext<Context>(key) : null)
 
 	// create our own context (which will also become parent for any children)
-	// we keep the writable part (using set) and give a readable store to them
-	const { subscribe, set } = writable(show)
+	// children read this reactive state so they can coordinate with our transitions
+	const shared = $state({ show: untrack(() => show) })
 
 	const context: Context = {
-		appear: parent ? parent.appear : appear,
+		appear: parent ? parent.appear : untrack(() => appear),
 		count: 0,
-		show: { subscribe },
+		get show() {
+			return shared.show
+		},
 		completed: () => {},
 	}
 
@@ -84,13 +110,11 @@
 	setContext(key, context)
 
 	// set initial state
-	let display = show && !context.appear ? 'contents' : 'none'
-	let mounted = !unmount || show === true
+	let display = $state(untrack(() => show && !context.appear ? 'contents' : 'none'))
+	let mounted = $state(untrack(() => !unmount || show === true))
 
-	const dispatch = createEventDispatcher()
-
-	// use action that hooks into our wrapper div and manages everything
-	function transition(node: HTMLElement, show: boolean | null) {
+	// attachment that hooks into our wrapper div and manages everything
+	const transition: Attachment<HTMLDivElement> = (node) => {
 		// the child element that we will be applying classes to
 		// set later once the component has mounted
 		let el: HTMLElement
@@ -142,7 +166,7 @@
 			const children = childrenCompleted(completed)
 
 			// set state for any child transitions
-			set(show)
+			shared.show = show
 
 			addClasses(...base, ...from)
 
@@ -173,17 +197,17 @@
 		}
 
 		async function enter() {
-			dispatch('before-enter')
+			onbeforeenter?.()
 
 			display = 'contents'
 
 			await apply(true, enterClasses, enterFromClasses, enterToClasses)
 
-			dispatch('after-enter')
+			onafterenter?.()
 		}
 
 		async function leave() {
-			dispatch('before-leave')
+			onbeforeleave?.()
 
 			await apply(false, leaveClasses, leaveFromClasses, leaveToClasses)
 
@@ -193,7 +217,7 @@
 				mounted = false
 			}
 
-			dispatch('after-leave')
+			onafterleave?.()
 		}
 
 		// execute is always called, even for the initial render, so we use a flag
@@ -222,36 +246,31 @@
 			run = true
 		}
 
-		// to unsubscribe from parent when we're destroyed (if we're a child)
-		let unsubscribe: Function
-
 		// to wait for in-progress transitions to complete
 		let executing = Promise.resolve()
 
-		// if we're a child transition, increment the count on the parent and listen for state notifications
+		// if we're a child transition, increment the count on the parent
 		if (parent) {
 			parent.count++
-			// child updates happen here, as show propery is updated by the parent, which triggers the transition
-			unsubscribe = parent.show.subscribe(execute)
-		} else {
-			// otherwise, first run through to set initial state (and possibly, 'appear' transition)
-			execute(show)
 		}
 
-		return {
-			update(show: boolean | null) {
-				// top-level updates happen here, as show property is updated, which triggers the transition
-				execute(show)
-			},
-			destroy() {
-				// if we're a child and being removed, notify our parent and stop listening for updates
-				if (parent) {
-					unsubscribe()
-					parent.count--
-				}
-			},
+		$effect(() => {
+			// child updates happen here, as show is updated by the parent, which triggers the transition
+			// top-level updates happen here, as show property is updated, which triggers the transition
+			execute(parent ? parent.show : show)
+		})
+
+		return () => {
+			// if we're a child and being removed, notify our parent
+			if (parent) {
+				parent.count--
+			}
 		}
 	}
 </script>
 
-<div style:display use:transition={show}>{#if mounted}<slot />{/if}</div>
+<div style:display {@attach transition}>
+	{#if mounted}
+		{@render children?.()}
+	{/if}
+</div>

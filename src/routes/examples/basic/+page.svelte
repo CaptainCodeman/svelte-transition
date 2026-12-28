@@ -1,7 +1,7 @@
 <script lang="ts">
-	import Transition from '$lib/Transition.svelte'
+	import Transition from '#lib/Transition.svelte'
 
-	let show = true
+	let show = $state(true)
 
 	function resetIsShowing() {
 		show = false
@@ -9,7 +9,7 @@
 	}
 </script>
 
-<div class="p-16 relative flex flex-col items-center justify-center m-8 rounded-xl overflow-hidden bg-gradient-to-r from-pink-500 to-rose-500">
+<div class="p-16 relative flex flex-col items-center justify-center m-8 rounded-xl overflow-hidden bg-linear-to-r from-pink-500 to-rose-500">
 	<div class="w-32 h-32">
 		<Transition
 			{show}
@@ -25,9 +25,9 @@
 		</Transition>
 	</div>
 	<button
-		on:click={resetIsShowing}
+		onclick={resetIsShowing}
 		disabled={!show}
-		class="flex items-center px-3 py-2 mt-8 text-sm font-medium text-white transition transform bg-black rounded-full active:bg-opacity-40 hover:scale-105 hover:bg-opacity-30 focus:outline-none bg-opacity-20"
+		class="flex items-center px-3 py-2 mt-8 text-sm font-medium text-white transition transform bg-black rounded-full active:bg-black/40 hover:scale-105 hover:bg-black/30 focus:outline-hidden bg-black/20"
 	>
 		<svg viewBox="0 0 20 20" fill="none" class="w-5 h-5 opacity-70">
 			<path

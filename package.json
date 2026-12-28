@@ -1,15 +1,15 @@
 {
 	"name": "svelte-transition",
 	"description": "Svelte component to transition elements via CSS classes",
-	"version": "0.0.17",
+	"version": "0.1.0",
 	"type": "module",
-	"module": "./dist/index.js",
-	"svelte": "./dist/index.js",
-	"types": "./dist/index.d.ts",
+	"module": "./dist/src/index.js",
+	"svelte": "./dist/src/index.js",
+	"types": "./dist/types/index.d.ts",
 	"exports": {
 		".": {
-			"types": "./dist/index.d.ts",
-			"svelte": "./dist/index.js"
+			"types": "./dist/types/index.d.ts",
+			"svelte": "./dist/src/index.js"
 		}
 	},
 	"files": [
@@ -37,28 +37,32 @@
 		"dev": "vite dev",
 		"build": "vite build",
 		"preview": "vite preview",
-		"package": "svelte-kit sync && svelte-package && publint",
-		"prepublishOnly": "npm run package",
+		"prepack": "svelte-kit sync && svelte-package && publint",
 		"check": "svelte-check --tsconfig ./tsconfig.json",
 		"check:watch": "svelte-check --tsconfig ./tsconfig.json --watch"
 	},
+	"imports": {
+		"#lib": "./src/lib/index.ts",
+		"#lib/*": "./src/lib/*"
+	},
 	"devDependencies": {
-		"@sveltejs/adapter-static": "^3.0.2",
-		"@sveltejs/kit": "^2.5.7",
-		"@sveltejs/package": "^2.3.1",
-		"@sveltejs/vite-plugin-svelte": "^3.1.0",
-		"@tailwindcss/forms": "^0.5.7",
-		"autoprefixer": "^10.4.19",
-		"postcss": "^8.4.38",
-		"publint": "^0.2.7",
-		"svelte": "^4.2.15",
-		"svelte-check": "^3.7.1",
-		"tailwindcss": "^3.4.3",
-		"tslib": "^2.6.2",
-		"typescript": "^5.4.5",
-		"vite": "^5.2.11"
+		"@sveltejs/adapter-static": "^4.0.2",
+		"@sveltejs/kit": "^3.7.0",
+		"@sveltejs/package": "^4.0.1",
+		"@sveltejs/ts-content-mapper": "^0.2.2",
+		"@sveltejs/vite-plugin-svelte": "^7.4.0",
+		"@tailwindcss/forms": "^0.5.11",
+		"@tailwindcss/vite": "^4.3.5",
+		"@types/node": "^26.6.12",
+		"publint": "^0.3.25",
+		"svelte": "^5.63.0",
+		"svelte-check": "^4.8.2",
+		"tailwindcss": "^4.3.5",
+		"tslib": "^2.9.1",
+		"typescript": "^7.1.2",
+		"vite": "^8.4.6"
 	},
 	"peerDependencies": {
-		"svelte": "^3.59.1 || ^4.0.0 || ^5.0.0"
+		"svelte": "^5.0.0"
 	}
 }

@@ -66,12 +66,25 @@ If the `show` property is ommitted then the transition is treated as a child and
 
 ## Events
 
-The component raises events to indicate when any transition is running:
+The component accepts callback props to indicate when any transition is running:
 
-- `before-enter` runs before the enter transition happens
-- `after-enter` runs after the enter transition happens
-- `before-leave` runs before the leave transition happens
-- `after-leave` runs after the leave transition happens
+- `onbeforeenter` runs before the enter transition happens
+- `onafterenter` runs after the enter transition happens
+- `onbeforeleave` runs before the leave transition happens
+- `onafterleave` runs after the leave transition happens
+
+```html
+<Transition
+	{show}
+	enter="ease-in-out duration-300"
+	enterFrom="opacity-0"
+	enterTo="opacity-100"
+	onbeforeenter={() => console.log('before enter')}
+	onafterenter={() => console.log('after enter')}
+	onbeforeleave={() => console.log('before leave')}
+	onafterleave={() => console.log('after leave')}
+></Transition>
+```
 
 ## TailwindUI
 

@@ -62,7 +62,7 @@ Default `false`.
 
 ## Co-ordinating Transitions
 
-If the `show` property is ommitted then the transition is treated as a child and will receive it's state from it's parent. The parent will automatically wait for it's children to finish transitioning before they are unmounted or hidden, so the animations can complete.
+If the `show` property is omitted then the transition is treated as a child and will receive it's state from it's parent. The parent will automatically wait for it's children to finish transitioning before they are unmounted or hidden, so the animations can complete.
 
 ## Events
 
